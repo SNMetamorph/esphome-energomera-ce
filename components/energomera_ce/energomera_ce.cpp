@@ -1,6 +1,7 @@
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
 #include "energomera_ce.h"
+#include "soc/uart_struct.h"
 
 #define STATE_BOOTUP_WAIT "Waiting to boot up"
 #define STATE_METER_NOT_FOUND "Meter not found"
@@ -193,6 +194,7 @@ void CEComponent::setup() {
     this->flow_control_pin_->digital_write(false);  // Set to receive mode
   }
 
+  UART0.conf0.irda_en = 1; // UART0 is used for IrDA, GPIO 20 RX, GPIO 21 TX
   this->set_timeout(SETUP_DELAY_MS, [this]() { this->state_ = State::IDLE; });
 }
 
@@ -649,8 +651,10 @@ void CEComponent::send_ce_command(uint16_t addr, uint16_t cmd, const uint8_t *da
     this->flow_control_pin_->digital_write(true);
   }
 
+  UART0.conf0.irda_tx_en = 1;
   this->write_array(this->tx_buffer_, packet_len);
   this->flush();
+  UART0.conf0.irda_tx_en = 0;
 
   if (this->flow_control_pin_ != nullptr) {
     this->flow_control_pin_->digital_write(false);
